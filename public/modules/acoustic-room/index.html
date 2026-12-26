@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>AcousticRoom Studio</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" as="font" href="assets/inter-latin-wght-normal.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="studio.css">
+  <script type="module" src="studio.js"></script>
+</head>
+<body>
+  <header>
+    <h1><img src="assets/mark.svg" width="35" height="35" alt="">AcousticRoom</h1>
+    <span class="separator"></span>
+    <button id="project-name" title="Rename setup"><span>Untitled setup</span><i data-icon="Pencil"></i></button>
+    <div class="spacer"></div>
+    <div class="actions">
+      <button id="undo" class="icon" title="Undo (Ctrl + Z)" disabled><i data-icon="Undo2"></i></button>
+      <button id="redo" class="icon" title="Redo (Ctrl + Shift + Z)" disabled><i data-icon="Redo2"></i></button>
+      <span class="separator"></span>
+      <button id="btn-theme-toggle" class="icon" title="Switch to light theme"><i data-icon="Sun"></i></button>
+      <button id="help" class="icon" title="Studio guide and shortcuts (?)"><i data-icon="CircleHelp"></i></button>
+    </div>
+    <button class="outline" id="save"><i data-icon="Save"></i><span>Save setup</span></button>
+    <button class="primary" id="btn-export-menu" data-menu="export-popover"><i data-icon="Download"></i>Export<i data-icon="ChevronDown"></i></button>
+    <button class="icon mobile" data-menu="mobile-menu" title="Setup options"><i data-icon="Ellipsis"></i></button>
+  </header>
+  <main>
+    <aside class="rail setup" id="setup" aria-label="Speaker and room setup">
+      <section class="preset">
+        <div class="section-heading">
+          <h2>Speaker setup</h2>
+          <button class="icon" id="reset-setup" title="Reset speaker layout"><i data-icon="RotateCcw"></i></button>
+        </div>
+        <button id="layout" data-menu="layouts" class="select">
+          <i data-icon="Layers3"></i><span id="layout-name">5.1 Surround</span><i data-icon="ChevronDown"></i>
+        </button>
+      </section>
+      <section class="channels">
+        <div class="section-heading">
+          <h2>Channels <span id="channel-count">6</span></h2>
+          <button id="btn-add-speaker" class="icon" title="Add channel"><i data-icon="Plus"></i></button>
+        </div>
+        <div id="channel-list"></div>
+      </section>
+      <section class="acoustics">
+        <div class="section-heading">
+          <h2>Room acoustics</h2>
+          <button class="icon" id="room-settings" title="More room settings"><i data-icon="Settings2"></i></button>
+        </div>
+        <div id="room-controls" class="controls"></div>
+      </section>
+    </aside>
+
+    <section class="stage" aria-label="Room view">
+      <canvas id="array-canvas" tabindex="0" aria-label="Interactive speaker layout. Drag a speaker to move it, or use its position controls. Drag the floor to orbit and scroll to zoom."></canvas>
+      <div class="view-tools">
+        <div class="toolbar modes">
+          <button id="view-3d" aria-pressed="true"><i data-icon="Box"></i>3D View</button>
+          <button id="view-top" aria-pressed="false"><i data-icon="LayoutGrid"></i>Top View</button>
+        </div>
+        <div class="toolbar">
+          <button id="walls" class="icon" title="Show room walls" aria-pressed="true"><i data-icon="Box"></i></button>
+          <button id="waves" class="icon" title="Show sound waves" aria-pressed="true"><i data-icon="Waves"></i></button>
+          <button id="grid" class="icon" title="Show room grid" aria-pressed="true"><i data-icon="Grid3x3"></i></button>
+          <span class="separator"></span>
+          <button id="expand" class="icon" title="Expand room (F)" aria-pressed="false"><i data-icon="Maximize"></i></button>
+        </div>
+      </div>
+      <button class="toolbar" id="spatial" aria-pressed="true"><i data-icon="Headphones"></i><span>3D Audio</span></button>
+      <div class="camera-tools">
+        <div class="toolbar">
+          <button class="icon" id="zoom-out" title="Zoom out"><i data-icon="Minus"></i></button>
+          <button id="zoom-percent" title="Reset zoom">100%</button>
+          <button class="icon" id="zoom-in" title="Zoom in"><i data-icon="Plus"></i></button>
+        </div>
+        <button id="btn-reset-view" class="icon toolbar" title="Reset view (R)"><i data-icon="Scan"></i></button>
+      </div>
+      <div class="hints"><span><i data-icon="MousePointer2"></i>Drag to move</span><b></b><span id="orbit-hint"><i data-icon="Move3d"></i>Drag to orbit</span><b></b><span><i data-icon="Move"></i>Shift-drag to lift</span></div>
+      <span class="sr" id="scene-status" aria-live="polite"></span>
+    </section>
+
+    <aside class="rail inspector" id="inspector" aria-label="Channel inspector">
+      <section class="selected">
+        <button id="inspect-model" title="Inspect speaker in 3D"><canvas id="thumbnail" width="112" height="112" aria-hidden="true"></canvas></button>
+        <div><div class="eyebrow" id="channel-index">Channel 01</div><h2 id="channel-name">Front Left</h2></div>
+        <button id="channel-actions" class="icon" data-menu="edit-menu" title="Channel options"><i data-icon="Ellipsis"></i></button>
+      </section>
+      <section>
+        <div class="section-heading">
+          <h2><i data-icon="Move3d"></i>Position</h2>
+          <button class="icon" id="reset-position" title="Reset position"><i data-icon="RotateCcw"></i></button>
+        </div>
+        <div class="controls" id="position"></div>
+      </section>
+      <section>
+        <div class="section-heading">
+          <h2><i data-icon="SlidersHorizontal"></i>Calibration</h2>
+          <button id="btn-auto-align" title="Align delays for all channels"><i data-icon="WandSparkles"></i>Auto-align</button>
+        </div>
+        <div class="controls" id="calibration"></div>
+      </section>
+      <section class="routing">
+        <button id="btn-phase-toggle" role="switch" aria-checked="false">Invert phase<span></span></button>
+        <button id="btn-bass-toggle" role="switch" aria-checked="true">Bass management<span></span></button>
+      </section>
+    </aside>
+  </main>
+  <nav class="mobile" aria-label="Studio panels">
+    <button data-panel="setup" aria-pressed="true"><i data-icon="Speaker"></i>Setup</button>
+    <button data-panel="inspector" aria-pressed="false"><i data-icon="SlidersHorizontal"></i>Channel</button>
+    <button data-panel="room" aria-pressed="false"><i data-icon="Waves"></i>Room</button>
+  </nav>
+
+  <footer aria-label="Audio player" id="drop-zone">
+    <div class="source">
+      <button id="source-select" data-menu="signals">
+        <span class="sound-icon"><i data-icon="AudioLines"></i></span>
+        <span class="source-info"><strong id="track">Pink Noise</strong><span id="source-description">Test signal</span></span>
+        <i data-icon="ChevronDown"></i>
+      </button>
+      <input type="file" id="file-input" accept="audio/*" hidden>
+      <button id="upload" class="icon" title="Load audio file"><i data-icon="Upload"></i></button>
+    </div>
+    <div class="transport">
+      <button id="stop-btn" title="Stop and return to start" class="icon solid"><i data-icon="SkipBack"></i></button>
+      <button id="play-btn" title="Play (Space)" class="solid"><i data-icon="Play"></i></button>
+      <button id="loop" title="Loop audio" aria-pressed="true" class="icon"><i data-icon="Repeat"></i></button>
+    </div>
+    <div class="timeline">
+      <span id="current">0:00</span>
+      <div class="wave"><canvas id="waveform-canvas" aria-hidden="true"></canvas><input type="range" aria-label="Seek" min="0" value="0" max="30" step="0.01" id="seek"></div>
+      <span id="duration">0:30</span>
+    </div>
+    <div class="output">
+      <button class="icon" id="mute" title="Mute output (M)"><i data-icon="Volume2"></i></button>
+      <input id="volume" aria-label="Output volume" type="range" min="0" max="100" value="75">
+      <span id="volume-value">75%</span>
+      <span class="separator"></span>
+      <button id="meters" title="Open level meters"><span>L<span class="meter"><span></span></span></span><span>R<span class="meter"><span></span></span></span></button>
+    </div>
+  </footer>
+
+  <div id="layouts" class="menu" hidden></div>
+  <div id="signals" class="menu" hidden></div>
+  <div id="mobile-menu" class="menu" hidden></div>
+  <div id="edit-menu" class="menu" hidden></div>
+  <div id="export-popover" class="menu" hidden>
+    <button id="export-audio"><i data-icon="FileAudio2"></i>Export WAV</button>
+    <button id="export-json"><i data-icon="FileJson"></i>Download setup</button>
+    <button id="btn-copy-json"><i data-icon="Copy"></i>Copy JSON</button>
+    <button id="btn-open-report"><i data-icon="FileText"></i>Calibration report</button>
+  </div>
+  <dialog aria-labelledby="dialog-title">
+    <div class="section-heading">
+      <h2 id="dialog-title"></h2>
+      <button class="icon" id="dismiss" title="Close"><i data-icon="X"></i></button>
+    </div>
+    <div id="dialog-body"></div>
+  </dialog>
+  <div id="studio-toast" role="status" hidden></div>
+  <div id="file-overlay" hidden><i data-icon="Upload"></i>Drop an audio file to preview</div>
+</body>
+</html>
