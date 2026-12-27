@@ -385,15 +385,21 @@ function setVolume(){
 }
 $('mute').onclick=()=>{if(!volume) {volume=.75;muted=false;} else muted=!muted;setVolume();};
 $('volume').oninput=()=>{volume=$('volume').valueAsNumber/100;muted=false;setVolume();};
+let sourceRequest = 0;
 $('upload').onclick=()=>$('file-input').click();
 async function load(file){
     if(!file) return;
+    const request = ++sourceRequest;
     try{
         $('source-description').textContent='Loading…';
         await engine.init();
         const buffer=await engine.ctx.decodeAudioData(await file.arrayBuffer());
+        if(request!==sourceRequest) return;
         engine.setSignal('file',buffer,file.name);
-    }catch{toast('Could not read this audio file. Try a WAV or MP3.');}
+    }catch{
+        if(request!==sourceRequest) return;
+        toast('Could not read this audio file. Try a WAV or MP3.');
+    }
     player();
 }
 $('file-input').onchange=e=>{load(e.target.files[0]);e.target.value='';};
@@ -436,7 +442,11 @@ function fillMenu(menu){
             item('Layers3',name,()=>edit(()=>Object.assign(state,preset(name))),state.layout===name);
     }else if(menu.id==='signals'){
         for(const [type,name] of Object.entries(signals))
-            item('AudioLines',name,()=>{engine.setSignal(type);player();},engine.type===type);
+            item('AudioLines',name,()=>{
+                sourceRequest++;
+                engine.setSignal(type);
+                player();
+            },engine.type===type);
         item('Upload','Load audio file',()=>$('upload').click());
     }else if(menu.id==='edit-menu'){
         item('RotateCcw','Reset channel',()=>edit(()=>Object.assign(selected(),channel(selected().id,state.layout))));
